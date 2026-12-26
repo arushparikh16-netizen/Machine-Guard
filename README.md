@@ -1,123 +1,449 @@
-# MachineGuard — Two-Stage Predictive Maintenance Dashboard
+# ⚙️ MachineGuard – AI-Powered Predictive Maintenance
 
-MachineGuard is a Streamlit application built around two scikit-learn pipelines trained on the AI4I 2020 predictive-maintenance dataset.
+<p align="center">
+  <b>A Two-Stage Machine Learning System for Machine Failure Detection and Failure Mode Prediction</b>
+</p>
 
-## What it does
+<p align="center">
+  <a href="https://machine-guard-p36xomqivlxctmwmdxvvss.streamlit.app/">
+    <img src="https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" />
+  </a>
+  <img src="https://img.shields.io/badge/Python-3.12-blue?style=for-the-badge&logo=python&logoColor=white" />
+  <img src="https://img.shields.io/badge/Scikit--Learn-ML-orange?style=for-the-badge&logo=scikitlearn&logoColor=white" />
+  <img src="https://img.shields.io/badge/Status-Completed-success?style=for-the-badge" />
+</p>
 
-1. **Model 1 — machine-failure detection:** the saved Gradient Boosting pipeline predicts whether a machine failure is likely and returns the model-estimated probability for the positive class.
-2. **Model 2 — failure-mode identification:** only when Model 1 predicts a failure, a multi-label Random Forest model estimates the probabilities of four supported failure modes: TWF, HDF, PWF, and OSF. More than one mode can be predicted for the same record.
+---
 
-The app includes an overview dashboard, live single-record analysis, CSV batch scoring, holdout evaluation for both models, and a technical model card.
+## 🚀 Live Application
 
-## Project structure
+**Try MachineGuard here:**
+
+🔗 https://machine-guard-p36xomqivlxctmwmdxvvss.streamlit.app/
+
+MachineGuard is a machine learning-based predictive maintenance system that detects potential machine failures and identifies their possible failure modes using machine operating conditions.
+
+The project uses a two-stage machine learning architecture:
+
+- **Model 1:** Predicts whether a machine is likely to experience a failure.
+- **Model 2:** Identifies the possible type of failure if Model 1 predicts a failure.
+
+The application is built using Python, Scikit-learn and Streamlit.
+
+---
+
+## 📌 Project Overview
+
+Unexpected machine failures can cause production downtime, equipment damage and increased maintenance costs.
+
+MachineGuard aims to address this problem by analysing machine operating parameters and predicting potential failures before they occur.
+
+Instead of using a single classification model, the project implements two separate machine learning models that work together in a sequential workflow.
+
+The system takes six machine parameters as input and generates a machine failure prediction along with the estimated probabilities of supported failure modes.
+
+---
+
+## 🧠 Two-Stage ML Architecture
 
 ```text
-MachineGuard/
-├── app.py
-├── Machine_guard.pkl
-├── Machine_guard_failure_modes.pkl
-├── ai4i2020.csv
-├── PROJECT1.ipynb
-├── requirements.txt
-├── requirements-notebook.txt
-└── README.md
+       Machine Operating Parameters
+                   |
+                   |
+            Six Input Features
+                   |
+                   v
+       +------------------------+
+       |       MODEL 1          |
+       |                        |
+       | Gradient Boosting      |
+       | Classifier             |
+       +------------------------+
+                   |
+                   |
+          Machine Failure?
+                   |
+           +-------+-------+
+           |               |
+          NO              YES
+           |               |
+           v               v
+     No Failure       +----------------------+
+     Predicted        |       MODEL 2        |
+                      |                      |
+                      | Multi-Output         |
+                      | Random Forest        |
+                      +----------------------+
+                                |
+                                v
+                       Failure Mode Prediction
+                                |
+                  +-------------+-------------+
+                  |       |       |           |
+                  v       v       v           v
+                 TWF     HDF     PWF         OSF
 ```
 
-Keep both model files and the CSV in the same folder as `app.py`.
+### Model 1 – Machine Failure Detection
 
-## Run the Streamlit app (Windows)
+The first model predicts whether the machine is likely to experience a failure.
 
-Open Anaconda Prompt or PowerShell in this folder:
+**Algorithm:** Gradient Boosting Classifier
 
-```bash
-conda create -n machineguard python=3.12 -y
-conda activate machineguard
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-streamlit run app.py
-```
+The model takes six machine operating parameters as input and predicts:
 
-Streamlit will print a local URL, usually `http://localhost:8501`.
+- 0 – No machine failure predicted
+- 1 – Machine failure predicted
 
-## Re-run the notebook
+It also provides the estimated probability of machine failure.
 
-The notebook retains the original Model 1 code and appends Model 2 training/evaluation cells after it. Install the notebook dependencies when you want to run the complete notebook from top to bottom:
+**Holdout Test Results:**
 
-```bash
-python -m pip install -r requirements-notebook.txt
-```
-
-Open `PROJECT1.ipynb` in Jupyter Notebook or JupyterLab, run the cells in order, and make sure the working directory is this project folder. The notebook saves:
-
-- `Machine_guard.pkl` — Model 1, saved by the original notebook section.
-- `Machine_guard_failure_modes.pkl` — Model 2, saved by the new final cells.
-
-The notebook now checks for `ai4i2020.csv` beside itself first, then falls back to the original `../DATASET/ai4i2020.csv` location.
-
-## Model 1 — machine-failure detection
-
-Model 1 uses the six columns below, in this exact order:
-
-1. `Type`
-2. `Air temperature [K]`
-3. `Process temperature [K]`
-4. `Rotational speed [rpm]`
-5. `Torque [Nm]`
-6. `Tool wear [min]`
-
-Its saved pipeline contains the notebook preprocessing (`ColumnTransformer`) and the tuned `GradientBoostingClassifier`. The Streamlit app passes raw feature values to the pipeline; it does not duplicate preprocessing.
-
-The supplied notebook's holdout metrics for Model 1 are approximately:
-
-| Metric | Result |
+| Evaluation Metric | Score |
 |---|---:|
 | Accuracy | 98.68% |
 | Precision | 87.14% |
 | Recall | 71.76% |
-| F1 score | 78.71% |
-| Average precision | 0.836 |
+| F1 Score | 78.71% |
+| Average Precision | 0.836 |
 
-## Model 2 — multi-label failure-mode identification
+### Model 2 – Failure Mode Identification
 
-Model 2 is trained only on the 339 records where `Machine failure = 1`. It uses the same six input features and predicts four independent binary labels:
+Model 2 runs only when Model 1 predicts a machine failure.
 
-| Label | Meaning |
-|---|---|
-| TWF | Tool Wear Failure |
-| HDF | Heat Dissipation Failure |
-| PWF | Power Failure |
-| OSF | Overstrain Failure |
+It uses a Multi-Output Random Forest classifier to identify the possible failure modes.
 
-The failure-mode labels are not mutually exclusive. In the supplied failed-machine subset, 24 records have more than one of these failure flags, so a multi-label model is more appropriate than a five-class, single-choice classifier.
+Unlike ordinary multi-class classification, this model supports multi-label predictions, meaning that multiple failure modes can be predicted for the same machine.
 
-The Model 2 pipeline uses `MultiOutputClassifier(RandomForestClassifier(...))`, with 500 trees per output, `class_weight='balanced_subsample'`, `max_features='sqrt'`, and `min_samples_leaf=2`.
+**Algorithm:** Multi-Output Random Forest Classifier
 
-On the fixed 25% failed-record holdout split (`random_state=42`), the generated artifact produced:
+The model currently supports four failure modes:
 
-| Failure mode | Precision | Recall | F1 |
+| Failure Code | Failure Type | Description |
+|---|---|---|
+| TWF | Tool Wear Failure | Failure associated with excessive tool wear |
+| HDF | Heat Dissipation Failure | Failure associated with inadequate heat dissipation |
+| PWF | Power Failure | Failure associated with power-related operating conditions |
+| OSF | Overstrain Failure | Failure associated with excessive mechanical stress |
+
+**Model 2 Holdout Results:**
+
+| Failure Mode | Precision | Recall | F1 Score |
 |---|---:|---:|---:|
 | TWF | 93.33% | 82.35% | 0.875 |
 | HDF | 100.00% | 81.48% | 0.898 |
 | PWF | 77.78% | 82.35% | 0.800 |
 | OSF | 92.86% | 96.30% | 0.945 |
 
-Overall Model 2 metrics on that same holdout: macro F1 **0.880**, micro F1 **0.889**, and exact-match accuracy **82.35%**. This is a conditional evaluation on true failed-machine records; it does not include Model 1 false negatives or false-positive gating effects. It is one fixed holdout split, not a guarantee of future performance; validate the full cascade on independent data before making production claims.
+**Overall Model 2 Metrics:**
 
-### Why RNF is not currently predicted
+| Metric | Score |
+|---|---:|
+| Macro F1 Score | 0.880 |
+| Micro F1 Score | 0.889 |
+| Exact Match Accuracy | 82.35% |
 
-The original CSV contains 19 rows with `RNF = 1`, but only **one** of those rows is also labelled `Machine failure = 1`. Model 2 is trained conditionally on machine-failure records, so that leaves only one positive RNF example. That is far too little data to train and validate an RNF classifier. RNF is therefore excluded rather than presenting a misleading prediction. Add more correctly labelled RNF failure examples before attempting to support it.
+*Note: Model 2 metrics are calculated on a separate 25% holdout set containing actual machine-failure records. They represent conditional failure-mode performance, not the end-to-end performance of the complete two-stage system.*
 
-## UI behaviour
+### Why is RNF excluded?
 
-- **Live prediction:** enter the six inputs; Model 1 predicts failure. If failure is predicted, Model 2 returns TWF/HDF/PWF/OSF probabilities. A threshold slider controls which labels are shown as predicted.
-- **Batch analysis:** upload a CSV containing the six required columns. Results include Model 1 failure probability, predicted failure modes, and a probability column for each supported mode. Model 2 is not run on rows Model 1 does not flag.
-- **Model performance:** reports Model 1 classification metrics and Model 2 per-mode precision, recall, and F1 on the notebook's matching holdout split settings.
-- **Model details:** documents both architectures, the multi-label rationale, and the RNF data limitation.
+The original dataset contains five failure-mode labels, including Random Failure (RNF).
 
-## Model compatibility
+However, only one RNF-positive record occurs among the 339 records labelled as actual machine failures.
 
-The original `Machine_guard.pkl` was serialized with scikit-learn **1.9.0**, so `requirements.txt` pins that version. The Model 2 artifact bundled with this package was generated in the available build environment using scikit-learn **1.8.0**. To recreate it under the pinned **1.9.0** version, install `requirements-notebook.txt`, restart the notebook, run the data-loading and preprocessing cells that define `df`, `x`, and `pre`, then run the appended Model 2 cells. This regenerates `Machine_guard_failure_modes.pkl` without repeating the Model 1 hyperparameter searches. Do not ignore persistent pickle compatibility errors—regenerate artifacts in the same environment used to run the app.
+This is insufficient data to meaningfully train and validate an RNF classifier.
 
-## Disclaimer
+Therefore, RNF has been excluded from Model 2 rather than producing unreliable predictions.
 
-MachineGuard is an educational predictive-maintenance project, not a certified industrial safety system. Model probabilities are estimates, not calibrated guarantees or confirmed physical diagnoses. Use physical inspection, maintenance procedures, and safety controls for operational decisions.
+---
+
+## 📊 Dataset
+
+**Dataset:** AI4I 2020 Predictive Maintenance Dataset
+
+**Source:** UCI Machine Learning Repository
+
+🔗 https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset
+
+The dataset contains 10,000 records representing machine operating conditions and failure information.
+
+### Input Features
+
+The models use the following six input features:
+
+| Feature | Description |
+|---|---|
+| Type | Product quality category (L, M, H) |
+| Air temperature [K] | Air temperature in Kelvin |
+| Process temperature [K] | Process temperature in Kelvin |
+| Rotational speed [rpm] | Machine rotational speed |
+| Torque [Nm] | Machine torque |
+| Tool wear [min] | Accumulated tool wear in minutes |
+
+### Target Variables
+
+**Model 1:**
+- Machine failure (0 or 1)
+
+**Model 2:**
+- TWF
+- HDF
+- PWF
+- OSF
+
+---
+
+## 🛠️ Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| Python | Programming language |
+| NumPy | Numerical operations |
+| Pandas | Data manipulation |
+| Matplotlib | Data visualization |
+| Seaborn | Exploratory data analysis |
+| Scikit-learn | Machine learning and preprocessing |
+| Joblib | Saving and loading trained models |
+| Streamlit | Interactive web application |
+
+### Machine Learning Algorithms
+
+- Gradient Boosting Classifier
+- Random Forest Classifier
+- Multi-Output Classification
+
+### ML Concepts Implemented
+
+- Exploratory Data Analysis (EDA)
+- Data preprocessing
+- Feature engineering
+- ColumnTransformer
+- One-Hot Encoding
+- Missing value imputation
+- Feature scaling and transformations
+- Stratified train-test splitting
+- Class imbalance handling
+- Hyperparameter tuning
+- Model evaluation
+- Multi-label classification
+- Model serialization
+
+---
+
+## 🖥️ Application Features
+
+MachineGuard provides a simple and interactive Streamlit interface.
+
+### 1. Machine Operating Inputs
+
+Users can enter six machine operating parameters:
+
+- Product category
+- Air temperature
+- Process temperature
+- Rotational speed
+- Torque
+- Tool wear
+
+### 2. Machine Failure Detection
+
+Model 1 analyses the inputs and displays:
+
+- Predicted machine status
+- Machine failure probability
+
+### 3. Failure Mode Prediction
+
+When Model 1 predicts a failure, Model 2 analyses the possible failure modes and displays:
+
+- TWF probability
+- HDF probability
+- PWF probability
+- OSF probability
+- Predicted failure modes
+
+Multiple failure modes can be predicted simultaneously.
+
+### 4. Interactive Dashboard
+
+The application includes:
+
+- Dark-themed interface
+- Machine parameter input form
+- Two-stage prediction workflow
+- Probability visualizations
+- Model architecture and performance information
+
+---
+
+## 📂 Project Structure
+
+```text
+Machine-Guard/
+│
+├── app.py
+│
+├── PROJECT1.ipynb
+│
+├── Machine_guard.pkl
+├── Machine_guard_failure_modes.pkl
+│
+├── ai4i2020.csv
+│
+├── requirements.txt
+├── requirements-notebook.txt
+│
+├── .gitignore
+│
+├── .vscode/
+│
+└── README.md
+```
+
+### File Description
+
+| File | Description |
+|---|---|
+| app.py | Streamlit application |
+| PROJECT1.ipynb | Complete machine learning workflow and model training |
+| Machine_guard.pkl | Trained Model 1 pipeline |
+| Machine_guard_failure_modes.pkl | Trained Model 2 pipeline |
+| ai4i2020.csv | Original AI4I 2020 dataset |
+| requirements.txt | Application dependencies |
+| requirements-notebook.txt | Notebook dependencies |
+
+---
+
+## ⚙️ Installation and Setup
+
+Follow these steps to run MachineGuard locally.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/arushparikh16-netizen/Machine-Guard.git
+```
+
+### 2. Navigate to the Project Folder
+
+```bash
+cd Machine-Guard
+```
+
+### 3. Create a Conda Environment
+
+```bash
+conda create -n machineguard python=3.12 -y
+```
+
+### 4. Activate the Environment
+
+```bash
+conda activate machineguard
+```
+
+### 5. Install Dependencies
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 6. Run the Streamlit Application
+
+```bash
+streamlit run app.py
+```
+
+The application will be available at:
+
+```text
+http://localhost:8501
+```
+
+**Important:** Both `.pkl` files must remain in the same directory as `app.py`.
+
+---
+
+## 📓 Running the Jupyter Notebook
+
+The complete model development process is available in `PROJECT1.ipynb`.
+
+To run the notebook:
+
+1. Open the project folder in VS Code or Jupyter Notebook.
+2. Select the Python environment containing the required dependencies.
+3. Install the notebook requirements:
+
+```bash
+pip install -r requirements-notebook.txt
+```
+
+4. Open `PROJECT1.ipynb`.
+5. Execute the notebook cells in sequence.
+
+The notebook contains the data analysis, preprocessing, model training, evaluation and saving steps for both models.
+
+For reproducibility, use the same Scikit-learn version specified in `requirements.txt` when regenerating the model artifacts.
+
+---
+
+## 📈 Model Evaluation and Observations
+
+The AI4I 2020 dataset is imbalanced, with machine failures representing approximately 3.39% of the records.
+
+Therefore, accuracy alone is not sufficient to evaluate the first model.
+
+Precision, recall, F1 score and average precision are also considered.
+
+Although Model 1 achieves 98.68% accuracy, its recall is 71.76%, meaning that some actual machine failures are missed.
+
+This is an important limitation of the current system.
+
+Model 2 is evaluated separately on actual failed-machine records. Its metrics should not be interpreted as the performance of the complete two-stage pipeline.
+
+---
+
+## ⚠️ Limitations
+
+- Model 1 may fail to identify some actual machine failures.
+- Model 2 only runs when Model 1 predicts a failure.
+- Model 2 supports four failure modes; RNF is excluded due to insufficient positive examples.
+- Model predictions are based on the AI4I 2020 dataset and may not generalize to every real-world industrial machine.
+- Failure probabilities are model estimates and are not guaranteed to be calibrated probabilities.
+- The system is intended for educational and experimental predictive-maintenance purposes, not as a certified industrial safety system.
+
+---
+
+## 🔮 Future Improvements
+
+- Improve Model 1 recall and reduce missed failure cases.
+- Collect additional data for underrepresented failure modes.
+- Evaluate the complete two-stage pipeline on an independent test set.
+- Improve model explainability using SHAP.
+- Introduce model monitoring and performance tracking.
+- Explore real-time machine sensor integration.
+- Improve deployment and model version management.
+
+---
+
+## 👨‍💻 Author
+
+**Arush Parikh**
+
+- GitHub: https://github.com/arushparikh16-netizen
+- Project Repository: https://github.com/arushparikh16-netizen/Machine-Guard
+- Live Application: https://machine-guard-p36xomqivlxctmwmdxvvss.streamlit.app/
+
+---
+
+## ⭐ Acknowledgements
+
+- UCI Machine Learning Repository for providing the AI4I 2020 Predictive Maintenance Dataset.
+- Scikit-learn for machine learning tools and algorithms.
+- Streamlit for application development and deployment.
+
+---
+
+<p align="center">
+  <b>MachineGuard – Making Machine Maintenance Smarter with Machine Learning ⚙️</b>
+</p>
